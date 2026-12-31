@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "my-vote-cache-v1";
+const CACHE_NAME = "my-vote-cache-v2";
 const FILES = [
   "./",
   "./index.html",
