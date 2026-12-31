@@ -214,10 +214,22 @@ function renderHome(){
  const previous=yearVotes(currentYear-1),prevRank=ranking(previous);
  document.getElementById("previousWinner").textContent=prevRank.length?`${currentYear-1} champion: ${prevRank[0].name} (${prevRank[0].count} votes)`:"No previous year record yet.";
 }
+
 function renderVote(){
- document.getElementById("voteList").innerHTML=data.names.map(n=>
- `<div class="person"><b>${esc(n)}</b><button class="primary" onclick="castVote(${JSON.stringify(n).replace(/</g,'\\u003c')})">VOTE</button></div>`).join("")||'<div class="muted">No names added. Add names in the Names tab.</div>';
+ document.getElementById("voteList").innerHTML=data.names.map((n,i)=>
+ `<div class="person">
+   <b>${esc(n)}</b>
+   <button class="primary" onclick="castVoteByIndex(${i})">VOTE</button>
+ </div>`).join("")||
+ '<div class="muted">No names added. Add names in the Names tab.</div>';
 }
+
+function castVoteByIndex(index){
+ const name=data.names[index];
+ if(typeof name!=="string") return;
+ castVote(name);
+}
+
 function renderNames(){
  document.getElementById("nameList").innerHTML=data.names.map(n=>
  `<div class="person"><span>${esc(n)}</span><div class="actions"><button class="secondary smallbtn" onclick="renameName(${JSON.stringify(n).replace(/</g,'\\u003c')})">Rename</button><button class="danger smallbtn" onclick="deleteName(${JSON.stringify(n).replace(/</g,'\\u003c')})">Delete</button></div></div>`).join("")||'<p class="muted">No names added yet.</p>';
