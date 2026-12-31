@@ -1,0 +1,21 @@
+
+{
+  "id": "./",
+  "name": "My Vote",
+  "short_name": "My Vote",
+  "description": "Personal offline voting tracker",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f7f3",
+  "theme_color": "#147d45",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

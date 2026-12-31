@@ -1,0 +1,311 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#147d45">
+<link rel="manifest" href="manifest.json">
+<title>My Vote</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f7f3;color:#183b2a;font-family:Arial,sans-serif}
+header{background:#147d45;color:white;padding:22px 20px;border-radius:0 0 22px 22px}
+header h1{margin:0 0 7px;font-size:25px}
+main{padding:16px 16px 90px;max-width:650px;margin:auto}
+.page{display:none}.page.active{display:block}
+.card{background:white;padding:17px;border-radius:16px;margin-bottom:15px;box-shadow:0 3px 12px #0000000b}
+h2{font-size:18px;margin:0 0 14px}
+h3{font-size:15px;margin:15px 0 8px}
+.muted{color:#728477;font-size:13px}
+.big{font-size:32px;font-weight:bold;margin:8px 0}
+.person,.history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #e8eee9}
+.person:last-child,.history-row:last-child{border:0}
+button{border:0;border-radius:10px;padding:11px 13px;font-weight:bold;cursor:pointer}
+.primary{background:#147d45;color:white}
+.secondary{background:#e6f2e9;color:#17643a}
+.danger{background:#fff0ed;color:#a43c2d}
+.vote-btn{width:100%;font-size:16px}
+input,select{width:100%;padding:13px;border:1px solid #ccd9cf;border-radius:10px;margin:7px 0 12px;background:white;font-size:15px;color:#183b2a}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:9px 2px max(9px,env(safe-area-inset-bottom));border-top:1px solid #ddd;z-index:5}
+nav button{background:white;color:#28543b;font-size:11px;padding:6px 3px;min-width:18%}
+nav button.active{color:#147d45;background:#eaf5ed}
+.navicon{font-size:19px;display:block;margin-bottom:3px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.dayname{font-size:11px;color:#718477;padding:7px 0}
+.day{background:#f2f6f3;border-radius:9px;min-height:42px;padding:8px 2px;font-size:13px;position:relative}
+.day.hasvotes:after{content:"";display:block;width:6px;height:6px;background:#159653;border-radius:50%;margin:4px auto 0}
+.day.selected{background:#147d45;color:white}
+.day.selected:after{background:white}
+.day.empty{background:transparent}
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.monthbar button{background:#e6f2e9;color:#17643a}
+.statline{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e8eee9}
+.statline:last-child{border:0}
+.smallbtn{font-size:12px;padding:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+</style>
+</head>
+<body>
+<header>
+<h1>My Vote <span id="yearTitle"></span></h1>
+<div id="today"></div>
+</header>
+
+<main>
+<section id="home" class="page active">
+<div class="card">
+<h2>🏆 Top 3 Leaders</h2>
+<div id="leaders"></div>
+</div>
+<div class="card">
+<div class="muted">Total votes this year</div>
+<div class="big" id="total">0</div>
+<div class="muted" id="activeCount">0 active names</div>
+</div>
+<button class="primary vote-btn" onclick="showPage('vote')">🗳️ CAST YOUR VOTE</button>
+<div class="card" style="margin-top:15px">
+<h2>Previous Year Champion</h2>
+<div id="previousWinner" class="muted">No previous year record yet.</div>
+</div>
+</section>
+
+<section id="vote" class="page">
+<div class="card">
+<h2>🗳️ Cast Your Vote</h2>
+<p class="muted">Tap a name to register a vote. Votes cannot be edited or deleted.</p>
+<div id="voteList"></div>
+</div>
+</section>
+
+<section id="calendar" class="page">
+<div class="card">
+<h2>📅 Vote Calendar</h2>
+<div class="monthbar">
+<button onclick="changeMonth(-1)">‹</button>
+<strong id="monthLabel"></strong>
+<button onclick="changeMonth(1)">›</button>
+</div>
+<div class="grid" id="calendarGrid"></div>
+</div>
+<div class="card">
+<h2 id="dayHeading">Select a date</h2>
+<div id="dayHistory" class="muted">Tap a date to view its vote history.</div>
+</div>
+</section>
+
+<section id="stats" class="page">
+<div class="card">
+<h2>📊 Statistics</h2>
+<label class="muted">Select year</label>
+<select id="statsYear" onchange="renderStats()"></select>
+<div id="yearStats"></div>
+</div>
+<div class="card">
+<h2>Monthly Winners</h2>
+<div id="monthlyWinners"></div>
+</div>
+<div class="card">
+<h2>Quarterly & Half-year Rankings</h2>
+<div id="periodStats"></div>
+</div>
+</section>
+
+<section id="names" class="page">
+<div class="card">
+<h2>👥 Manage Names</h2>
+<p class="muted">Renaming or removing a name will not change old vote records.</p>
+<input id="newName" maxlength="40" placeholder="Enter a name">
+<button class="primary" onclick="addName()">+ Add Name</button>
+<div id="nameList"></div>
+</div>
+<div class="card">
+<h2>Backup & Restore</h2>
+<p class="muted">Export a backup regularly. Keep the file somewhere safe. Importing a backup replaces the current app data.</p>
+<div class="actions">
+<button class="secondary" onclick="exportBackup()">Export backup</button>
+<button class="secondary" onclick="document.getElementById('backupFile').click()">Import backup</button>
+</div>
+<input id="backupFile" type="file" accept=".json,application/json" hidden onchange="importBackup(event)">
+</div>
+</section>
+</main>
+
+<nav>
+<button data-page="home" class="active" onclick="showPage('home')"><span class="navicon">🏠</span>Home</button>
+<button data-page="vote" onclick="showPage('vote')"><span class="navicon">🗳️</span>Vote</button>
+<button data-page="calendar" onclick="showPage('calendar')"><span class="navicon">📅</span>Calendar</button>
+<button data-page="stats" onclick="showPage('stats')"><span class="navicon">📊</span>Stats</button>
+<button data-page="names" onclick="showPage('names')"><span class="navicon">👥</span>Names</button>
+</nav>
+
+<script>
+const KEY="my_vote_complete_v1";
+const now=new Date();
+const currentYear=now.getFullYear();
+let data=loadData();
+let viewYear=currentYear,viewMonth=now.getMonth();
+let selectedDate=localDate(now);
+
+function localDate(d){
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function loadData(){
+ try{
+  const x=JSON.parse(localStorage.getItem(KEY));
+  if(x && Array.isArray(x.names) && Array.isArray(x.votes)) return x;
+ }catch(e){}
+ return {names:[],votes:[]};
+}
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+ renderAll();
+}
+function esc(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function yearVotes(y){return data.votes.filter(v=>Number(v.date.slice(0,4))===Number(y));}
+function countVotes(votes){
+ const c={};
+ votes.forEach(v=>{c[v.name]=(c[v.name]||0)+1});
+ return c;
+}
+function ranking(votes){
+ const c=countVotes(votes);
+ return Object.keys(c).map(name=>({name,count:c[name]})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+}
+function addName(){
+ const el=document.getElementById("newName"),name=el.value.trim();
+ if(!name)return alert("Please enter a name.");
+ if(data.names.some(n=>n.toLowerCase()===name.toLowerCase()))return alert("This name already exists.");
+ data.names.push(name);el.value="";save();
+}
+function renameName(oldName){
+ const next=prompt("Enter the new name:",oldName);
+ if(next===null)return;
+ const name=next.trim();
+ if(!name)return alert("Name cannot be empty.");
+ if(data.names.some(n=>n.toLowerCase()===name.toLowerCase()))return alert("This name already exists.");
+ data.names=data.names.map(n=>n===oldName?name:n);
+ save();
+}
+function deleteName(name){
+ if(!confirm("Remove "+name+" from active names? Existing vote history will remain unchanged."))return;
+ data.names=data.names.filter(n=>n!==name);save();
+}
+function castVote(name){
+ data.votes.push({name:name,date:localDate(new Date()),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}),createdAt:Date.now()});
+ save();
+ alert("Vote registered for "+name+"!");
+}
+function showPage(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+ renderAll();
+}
+function renderHome(){
+ const votes=yearVotes(currentYear),rank=ranking(votes);
+ document.getElementById("yearTitle").textContent=currentYear;
+ document.getElementById("total").textContent=votes.length;
+ document.getElementById("activeCount").textContent=data.names.length+" active names";
+ document.getElementById("leaders").innerHTML=rank.slice(0,3).map((x,i)=>
+ `<div class="person"><span>${["🥇","🥈","🥉"][i]} ${esc(x.name)}</span><b>${x.count} votes</b></div>`).join("")||'<div class="muted">No votes yet. Add names and start voting!</div>';
+ const previous=yearVotes(currentYear-1),prevRank=ranking(previous);
+ document.getElementById("previousWinner").textContent=prevRank.length?`${currentYear-1} champion: ${prevRank[0].name} (${prevRank[0].count} votes)`:"No previous year record yet.";
+}
+function renderVote(){
+ document.getElementById("voteList").innerHTML=data.names.map(n=>
+ `<div class="person"><b>${esc(n)}</b><button class="primary" onclick="castVote(${JSON.stringify(n).replace(/</g,'\\u003c')})">VOTE</button></div>`).join("")||'<div class="muted">No names added. Add names in the Names tab.</div>';
+}
+function renderNames(){
+ document.getElementById("nameList").innerHTML=data.names.map(n=>
+ `<div class="person"><span>${esc(n)}</span><div class="actions"><button class="secondary smallbtn" onclick="renameName(${JSON.stringify(n).replace(/</g,'\\u003c')})">Rename</button><button class="danger smallbtn" onclick="deleteName(${JSON.stringify(n).replace(/</g,'\\u003c')})">Delete</button></div></div>`).join("")||'<p class="muted">No names added yet.</p>';
+}
+function changeMonth(delta){
+ const d=new Date(viewYear,viewMonth+delta,1);
+ viewYear=d.getFullYear();viewMonth=d.getMonth();selectedDate=localDate(d);renderCalendar();
+}
+function renderCalendar(){
+ const first=new Date(viewYear,viewMonth,1),days=new Date(viewYear,viewMonth+1,0).getDate();
+ document.getElementById("monthLabel").textContent=first.toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+ const counts={};
+ data.votes.forEach(v=>{if(v.date.startsWith(viewYear+"-"+String(viewMonth+1).padStart(2,"0")))counts[v.date]=(counts[v.date]||0)+1});
+ let html=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>`<div class="dayname">${x}</div>`).join("");
+ for(let i=0;i<first.getDay();i++)html+='<div class="day empty"></div>';
+ for(let d=1;d<=days;d++){
+  const date=localDate(new Date(viewYear,viewMonth,d));
+  html+=`<button class="day ${counts[date]?"hasvotes":""} ${date===selectedDate?"selected":""}" onclick="selectDate('${date}')">${d}</button>`;
+ }
+ document.getElementById("calendarGrid").innerHTML=html;
+ renderDay();
+}
+function selectDate(date){selectedDate=date;renderCalendar();}
+function renderDay(){
+ const list=data.votes.filter(v=>v.date===selectedDate);
+ document.getElementById("dayHeading").textContent="Votes on "+new Date(selectedDate+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"});
+ document.getElementById("dayHistory").innerHTML=list.length?list.map(v=>`<div class="history-row"><span>${esc(v.name)}</span><b>${esc(v.time)}</b></div>`).join(""):'<p class="muted">No votes recorded on this date.</p>';
+}
+function percent(a,b){return b?((a/b)*100).toFixed(1)+"%":"0%";}
+function periodRanking(votes,label){
+ const r=ranking(votes);
+ return `<h3>${label}</h3>`+(r.length?r.map((x,i)=>`<div class="statline"><span>${i+1}. ${esc(x.name)}</span><b>${x.count}</b></div>`).join(""):'<p class="muted">No votes.</p>');
+}
+function renderStats(){
+ const y=Number(document.getElementById("statsYear").value||currentYear);
+ const votes=yearVotes(y),rank=ranking(votes);
+ document.getElementById("yearStats").innerHTML=`<div class="statline"><span>Total votes</span><b>${votes.length}</b></div>`+
+ (rank.length?periodRanking(votes,"Year leaderboard"):'<p class="muted">No votes recorded for this year.</p>');
+ let monthly="";
+ for(let m=0;m<12;m++){
+  const mv=votes.filter(v=>Number(v.date.slice(5,7))===m+1),r=ranking(mv);
+  monthly+=`<div class="statline"><span>${new Date(y,m,1).toLocaleDateString("en-IN",{month:"long"})}</span><b>${r.length?esc(r[0].name)+" · "+r[0].count:"—"}</b></div>`;
+ }
+ document.getElementById("monthlyWinners").innerHTML=monthly;
+ let periods="";
+ for(let q=0;q<4;q++){
+  const pv=votes.filter(v=>Math.floor((Number(v.date.slice(5,7))-1)/3)===q);
+  periods+=periodRanking(pv,["Q1 · Jan–Mar","Q2 · Apr–Jun","Q3 · Jul–Sep","Q4 · Oct–Dec"][q]);
+ }
+ periods+=periodRanking(votes.filter(v=>Number(v.date.slice(5,7))<=6),"First half · Jan–Jun");
+ periods+=periodRanking(votes.filter(v=>Number(v.date.slice(5,7))>=7),"Second half · Jul–Dec");
+ document.getElementById("periodStats").innerHTML=periods;
+}
+function fillYears(){
+ const years=new Set([currentYear,...data.votes.map(v=>Number(v.date.slice(0,4)))]);
+ const el=document.getElementById("statsYear"),old=Number(el.value)||currentYear;
+ el.innerHTML=[...years].sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}</option>`).join("");
+ el.value=years.has(old)?old:currentYear;
+}
+function exportBackup(){
+ const blob=new Blob([JSON.stringify({app:"My Vote",version:1,...data},null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="my-vote-backup-"+localDate(new Date())+".json";a.click();
+ URL.revokeObjectURL(url);
+}
+function importBackup(event){
+ const file=event.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const x=JSON.parse(reader.result);
+   if(!x||!Array.isArray(x.names)||!Array.isArray(x.votes))throw Error();
+   if(!confirm("This will replace all current app data with the backup. Continue?"))return;
+   data={names:x.names.filter(n=>typeof n==="string"),votes:x.votes.filter(v=>v&&typeof v.name==="string"&&typeof v.date==="string"&&typeof v.time==="string")};
+   save();alert("Backup restored.");
+  }catch(e){alert("This backup file is not valid.");}
+  event.target.value="";
+ };
+ reader.readAsText(file);
+}
+function renderAll(){
+ renderHome();renderVote();renderNames();renderCalendar();fillYears();renderStats();
+}
+document.getElementById("today").textContent=now.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+renderAll();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
